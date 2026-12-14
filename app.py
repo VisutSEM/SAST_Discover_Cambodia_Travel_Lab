@@ -1,3 +1,4 @@
+import html
 import os
 import sqlite3
 from flask import Flask, render_template, request
@@ -27,14 +28,18 @@ def search():
     query = request.args.get('q', '')
     with connect() as db:
         try:
-            tours = db.execute("SELECT * FROM tours WHERE name LIKE '%" + query + "%' OR province LIKE '%" + query + "%'").fetchall()
+            pattern = f'%{query}%'
+            tours = db.execute(
+                'SELECT * FROM tours WHERE name LIKE ? OR province LIKE ?',
+                (pattern, pattern),
+            ).fetchall()
         except sqlite3.Error:
             tours = []
     return render_template('index.html', tours=tours, query=query, message='Search results')
 
 @app.get('/welcome')
 def welcome():
-    name = request.args.get('name', 'Traveler')
+    name = html.escape(request.args.get('name', 'Traveler'))
     return '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/style.css"><title>Welcome | Discover Cambodia</title></head><body><main class="wrap welcome"><h1>Welcome, ' + name + '!</h1><p>Your Cambodian adventure awaits.</p><a href="/">Explore destinations</a></main></body></html>'
 
 if __name__ == '__main__':
